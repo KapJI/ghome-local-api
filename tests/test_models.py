@@ -148,20 +148,21 @@ def test_timer_boundaries(timer: dict[str, JsonValue], readable: bool) -> None:
     assert (Timer.from_json(TIMER | timer) is not None) == readable
 
 
-@pytest.mark.parametrize(
-    "body",
-    [
-        None,
-        [],
-        {"alarm": [ALARM]},
-        {"alarm": {}, "timer": []},
-        {"alarm": [], "timer": None},
-        # One unreadable item rejects the whole reply, so old and new items never mix
-        {"alarm": [ALARM, "alarm/a2"], "timer": [TIMER]},
-        {"alarm": [ALARM], "timer": [TIMER, TIMER | {"status": None}]},
-        {"alarm": [], "timer": [TIMER, ["timer/t2"]]},
-    ],
-)
+# Annotated so mypy checks each reply as JSON instead of inferring a type from their mix
+UNREADABLE_REPLIES: list[JsonValue] = [
+    None,
+    [],
+    {"alarm": [ALARM]},
+    {"alarm": {}, "timer": []},
+    {"alarm": [], "timer": None},
+    # One unreadable item rejects the whole reply, so old and new items never mix
+    {"alarm": [ALARM, "alarm/a2"], "timer": [TIMER]},
+    {"alarm": [ALARM], "timer": [TIMER, TIMER | {"status": None}]},
+    {"alarm": [], "timer": [TIMER, ["timer/t2"]]},
+]
+
+
+@pytest.mark.parametrize("body", UNREADABLE_REPLIES)
 def test_alarms_and_timers_in_another_form(body: JsonValue) -> None:
     """A reply without a list of each, or with any unreadable item, is unreadable."""
     assert AlarmsAndTimers.from_json(body) is None
